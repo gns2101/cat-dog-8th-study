@@ -1,9 +1,10 @@
 ﻿// 소비 아이템 효과를 표현한 실습용 의사코드
 UseConsumable(character, item, targets):
     if character.Inventory[item] <= 0: return 실패
-    if item not in [소형 체력 물약, 중형 체력 물약, 대형 체력 물약, 마나 물약, 대형 마나 물약, 만능 물약, 해독제, 투척 폭탄, 화염병, 독병, 맹독병, 강화 물약, 고급 강화 물약, 연막탄]: return 실패
+    if item not in [회복 물약, 소형 체력 물약, 중형 체력 물약, 대형 체력 물약, 마나 물약, 대형 마나 물약, 만능 물약, 해독제, 투척 폭탄, 화염병, 독병, 맹독병, 강화 물약, 고급 강화 물약, 연막탄]: return 실패
     if item == 투척 폭탄 and 대상 목록에 살아있는 적이 없음: return 실패
     if item in [독병, 맹독병, 화염병] and (targets is empty or targets[0] is not a living enemy): return 실패
+    if item == 회복 물약: character.HP = Min(character.MaxHP, character.HP + 60)
     if item == 소형 체력 물약: character.HP = Min(character.MaxHP, character.HP + 40)
     if item == 중형 체력 물약: character.HP = Min(character.MaxHP, character.HP + 80)
     if item == 대형 체력 물약: character.HP = Min(character.MaxHP, character.HP + 120)

@@ -1,0 +1,55 @@
+﻿// 스테이지 진행을 표현한 실습용 의사코드 (실행 가능한 프로그램이 아닙니다)
+Stage1.Name = 초보자의 숲
+Stage1.Monsters = [Slime, Goblin]
+Stage1.ClearKills = 10
+
+Stage2.Name = 동굴
+Stage2.Monsters = [Slime, Bat]
+Stage2.ClearKills = 10
+
+Stage3.Name = 던전
+Stage3.Monsters = [Skeleton, Orc]
+Stage3.ClearKills = 10
+
+Stage4.Name = 폐허
+Stage4.Monsters = [Ghost, Skeleton]
+Stage4.ClearKills = 10
+
+Stage5.Name = 저주받은 요새
+Stage5.Monsters = [Orc, Ghost]
+Stage5.ClearKills = 10
+
+Stage6.Name = 용의 성 외곽
+Stage6.Monsters = [Golem]
+Stage6.ClearKills = 10
+
+Stage7.Name = 용의 성
+Stage7.Monsters = [Dragon]
+Stage7.ClearBoss = Dragon
+
+// 최종 스테이지 입장 레벨은 숫자를 따로 적지 않고 성장시스템 기획서의 최종 보스 입장 조건을 따른다.
+FinalStageMinLevel = 성장시스템 기획서의 최종 보스 입장 조건
+RecommendedMinutesPerStage = 15
+
+EnterStage(player, stageNumber):
+    if stageNumber == 7 and player.Level < FinalStageMinLevel: return 실패
+    player.CurrentStage = stageNumber
+    player.StageKills = 0
+    SaveGame(player)    // 스테이지에 들어갈 때 자동 저장
+    return 성공
+
+OnMonsterKilled(player, monster):
+    player.StageKills += 1
+    if IsStageCleared(player, monster): ClearStage(player)
+
+IsStageCleared(player, monster):
+    if player.CurrentStage == 7: return monster.Type == Stage7.ClearBoss
+    return player.StageKills >= Stage[player.CurrentStage].ClearKills
+
+ClearStage(player):
+    if player.CurrentStage == 7: return 게임 클리어
+    player.UnlockedStage = Max(player.UnlockedStage, player.CurrentStage + 1)
+
+// 사망하면 마지막 자동 저장 지점(해당 스테이지 시작 지점)으로 돌아간다.
+OnPlayerDeath(player):
+    LoadGame(player)

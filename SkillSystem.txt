@@ -1,20 +1,51 @@
 ﻿// 스킬 동작을 표현한 실습용 의사코드 (실행 가능한 프로그램이 아닙니다)
 // Cooldown은 스킬을 사용한 직후 설정하고 해당 캐릭터의 다음 턴 시작부터 감소한다.
+// SkillMultiplier, Cooldown, ManaCost, MaxMana, StealthDuration은 각 직업 파일의 값을 사용한다.
+ManaRegenPerTurn = 3
+
 OnTurnStart(character):
     character.SkillCooldown = Max(0, character.SkillCooldown - 1)
-    character.Mana += //수치 추가
-    character.StealthTurns -= 1
+    character.Mana = Min(character.MaxMana, character.Mana + ManaRegenPerTurn)
+    character.StealthTurns = Max(0, character.StealthTurns - 1)
 
+// 공격력 × 배율(소수점 버림)에서 방어력을 빼고, 0보다 작아지지 않게 한다.
+CalcDamage(attacker, target, multiplier):
+    return Max(0, Floor(attacker.ATK * multiplier) - target.DEF)
 
+// 사용에 실패하면 마나, 대기시간, 턴을 모두 소비하지 않는다.
 UseSkill(character, target, enemies):
-    if character.SkillCooldown > 0 or character.Mana < character.Skill.ManaCost:
+    if character.SkillCooldown > 0 or character.Mana < character.ManaCost:
         return 실패
-    character.Mana -= character.Skill.ManaCost
-    character.SkillCooldown = character.Skill.Cooldown
-    if character.Job == 전사: DealDamage(target, character.ATK * 1.2)
-    if character.Job == 궁수: Repeat 2 times: DealDamage(target, character.ATK * 0.7)
-    if character.Job == 마법사: ForEach enemy in enemies: DealDamage(enemy, character.ATK * 1.5)
-    if character.Job == 도적: character.StealthTurns = StealthDuration; character.NextAttackMultiplier = 1.5
+    if character.Job in [전사, 궁수] and (target == 없음 or target.HP <= 0):
+        return 실패
+    if character.Job == 마법사 and enemies 중 살아 있는 적이 없음:
+        return 실패
+    character.Mana -= character.ManaCost
+    character.SkillCooldown = character.Cooldown
+    if character.Job == 전사: DealDamage(target, CalcDamage(character, target, character.SkillMultiplier))
+    if character.Job == 궁수:
+        Repeat character.SkillHits times:
+            if target.HP <= 0: break    // 대상이 쓰러지면 남은 공격은 나가지 않는다.
+            DealDamage(target, CalcDamage(character, target, character.SkillMultiplier))
+    if character.Job == 마법사:
+        ForEach enemy in enemies where enemy.HP > 0:
+            DealDamage(enemy, CalcDamage(character, enemy, character.SkillMultiplier))
+    if character.Job == 도적:
+        character.StealthTurns = character.StealthDuration
+        character.NextAttackMultiplier = character.SkillMultiplier
+    return 성공
 
-// DealDamage의 방어력 적용, 사망한 대상 처리, 은신 해제 시점 정하기
-// 각 직업의 기존 SkillDamage, Cooldown, ManaCost와 일치시키기
+// 일반 공격. 도적이 공격하면 은신이 바로 풀리고, 150% 보너스는 한 번 쓰이고 사라진다.
+// NextAttackMultiplier의 기본값은 1.0이다.
+Attack(attacker, target):
+    if target == 없음 or target.HP <= 0: return 실패
+    DealDamage(target, CalcDamage(attacker, target, attacker.NextAttackMultiplier))
+    attacker.NextAttackMultiplier = 1.0
+    attacker.StealthTurns = 0
+    return 성공
+
+// 적의 공격 대상 선택. 은신 중인 캐릭터는 대상에서 제외하고, 대상이 없으면 그 턴을 넘긴다.
+SelectEnemyTarget(enemy, players):
+    candidates = players 중 HP > 0 이고 StealthTurns == 0 인 캐릭터
+    if candidates is empty: return 턴 넘김
+    return candidates 중 하나

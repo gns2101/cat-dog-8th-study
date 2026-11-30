@@ -1,6 +1,7 @@
-﻿PotionPrice = 500
-PotionHeal = 5
-SwordPrice = 10
-SwordATK = 300
-SellPrice = BuyPrice * 2
-StartingGold = 0
+﻿PotionPrice = 45
+PotionHeal = 60
+SwordJob = 전사
+SwordPrice = 220
+SwordATK = 20
+SellPrice = Floor(BuyPrice * 0.5)
+StartingGold = 100
